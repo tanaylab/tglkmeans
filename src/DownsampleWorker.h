@@ -21,10 +21,11 @@ public:
 
 class DownsampleWorkerSparse : public RcppParallel::Worker {
 private:
-    Rcpp::IntegerVector input_i;
-    Rcpp::IntegerVector input_p;
-    Rcpp::IntegerVector input_x;
-    Rcpp::IntegerVector output_x;
+    // RVector (not Rcpp::IntegerVector) so that worker threads never touch the R API
+    RcppParallel::RVector<int> input_i;
+    RcppParallel::RVector<int> input_p;
+    RcppParallel::RVector<int> input_x;
+    RcppParallel::RVector<int> output_x;
     int samples;
     unsigned int random_seed;
 

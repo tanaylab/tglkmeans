@@ -11,6 +11,12 @@ typedef double float64_t;
 typedef unsigned char uint8_t;
 typedef unsigned int uint_t;
 
+// every column gets its own random stream, otherwise columns with the same total are
+// downsampled with the same sequence of random numbers
+static size_t column_seed(const unsigned int random_seed, const size_t col) {
+    return size_t(random_seed) + col * 997;
+}
+
 static size_t
 ceil_power_of_two(const size_t size) {
     return size_t(1) << size_t(ceil(log2(float64_t(size))));
@@ -43,7 +49,7 @@ static void initialize_tree(const std::vector<D>& input, std::vector<size_t>& tr
         tree_index += input_size;
         input_size = half_size;
     }
-    assert(tree.size() == 2 * input.size() - 1);
+    assert(tree.size() == 2 * ceil_power_of_two(input.size()) - 1);
 }
 
 static size_t random_sample(std::vector<size_t>& tree, ssize_t random) {
@@ -122,7 +128,7 @@ void DownsampleWorker::operator()(std::size_t begin, std::size_t end) {
         std::vector<int> input_vec(input_matrix.column(col).begin(), input_matrix.column(col).end());
         std::vector<int> output_vec(input_vec.size(), 0);
 
-        downsample_slice(input_vec, output_vec, samples, random_seed);
+        downsample_slice(input_vec, output_vec, samples, column_seed(random_seed, col));
 
         std::copy(output_vec.begin(), output_vec.end(), output_matrix.column(col).begin());
     }
@@ -142,7 +148,7 @@ void DownsampleWorkerSparse::operator()(std::size_t begin, std::size_t end) {
 
         std::vector<int> output_vec(input_vec.size(), 0);
 
-        downsample_slice(input_vec, output_vec, samples, random_seed);
+        downsample_slice(input_vec, output_vec, samples, column_seed(random_seed, col));
 
         // Store results in the output sparse matrix
         for (int idx = input_p[col], out_idx = 0; idx < input_p[col + 1]; ++idx, ++out_idx) {
