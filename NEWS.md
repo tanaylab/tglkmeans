@@ -1,3 +1,8 @@
+# tglkmeans 0.6.5
+
+* Fix: `TGL_kmeans()` failed on a matrix without column names.
+* Fix: `use_cpp_random = TRUE` without a `seed` always gave the same result.
+
 # tglkmeans 0.6.4
 
 * Fix: `match_clusters()` mapped only one cluster (leaving the rest `NA`) unless
