@@ -1,17 +1,12 @@
 # tglkmeans 0.6.0
 
-Bug fixes. Some of these change results for a fixed seed:
-
-* Fix: the `pearson` metric assigned every point to its *least* correlated center. The distance returned the correlation instead of its negative.
-* Fix: the `spearman` metric gave nondeterministic (wrong) results with more than one thread, because the rank buffers were shared between threads.
-* Fix: `downsample_matrix` used the same random stream for every column, so columns with the same total were downsampled identically. Each column now gets its own stream.
-* Fix: `hclust_intra_clusters = TRUE` ordered observations by the inverse of the dendrogram order. It also failed when the id column was not named "id" and on single-observation clusters.
-* Fix: matrices without column names failed.
-* Fix: reordering the clusters failed with "object 'new_order' not found" when a center had zero variance.
-* Fix: `add_to_data = TRUE` failed for matrix input.
-* Fix: `use_cpp_random = TRUE` without a `seed` always used the same seed.
-* The `euclid` distance with missing values is now the root mean square over the observed coordinates (`sqrt(sum / n)` instead of `sqrt(sum) / n`). Results without missing values are unchanged.
-* Lower memory use when reassigning: no more k x n votes matrix. Fixed a memory leak of the centers and possible out-of-bounds seed picks.
+* Fix: `metric = "pearson"` assigned points to their least correlated center. Pearson results will change.
+* Fix: `metric = "spearman"` gave wrong, non-reproducible results when running on more than one thread.
+* Fix: `downsample_matrix` sampled columns with the same total identically. Results for a given `seed` will change.
+* Fix: `hclust_intra_clusters = TRUE` returned the wrong order within clusters, and failed with a custom id column or single-observation clusters.
+* Fix: errors with matrices without column names, with `add_to_data = TRUE` on a matrix, and when a cluster center was constant.
+* Fix: `use_cpp_random = TRUE` without a `seed` always gave the same result.
+* Lower memory usage.
 
 # tglkmeans 0.5.4
 
