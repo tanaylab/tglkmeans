@@ -541,3 +541,16 @@ test_that("predict_tgl_kmeans returns NA for an all-NA observation (all metrics)
         expect_true(all(pred$clust[-3] %in% res$centers$clust))
     }
 })
+
+test_that("matrix without colnames works", {
+    x <- withr::with_seed(1, matrix(rnorm(200), ncol = 4))
+    res <- TGL_kmeans_tidy(x, 3, seed = 60427, add_to_data = TRUE)
+    expect_equal(colnames(res$centers), c("clust", paste0("V", 1:4)))
+    expect_equal(nrow(res$data), nrow(x))
+})
+
+test_that("use_cpp_random without a seed is not deterministic", {
+    x <- withr::with_seed(1, matrix(rnorm(2000), ncol = 4))
+    runs <- purrr::map(1:5, ~ TGL_kmeans(x, 10, use_cpp_random = TRUE, reorder_func = NULL)$cluster)
+    expect_gt(length(unique(runs)), 1)
+})

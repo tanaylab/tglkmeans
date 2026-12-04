@@ -119,6 +119,10 @@ TGL_kmeans_tidy <- function(df,
         df <- df[, -1, drop = FALSE]
     }
 
+    if (is.matrix(df) && is.null(colnames(df))) {
+        colnames(df) <- paste0("V", seq_len(ncol(df)))
+    }
+
     mat <- df
 
     # make sure that the input is numeric

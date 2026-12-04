@@ -51,7 +51,8 @@ void real_max_to_na(DataFrame& df){
 // [[Rcpp::export]]
 List TGL_kmeans_cpp(const StringVector& ids, DataFrame& mat, const int& k, const String& metric, const double& max_iter=40, const double& min_delta=0.0001, const bool& use_cpp_random=false, const int& seed=-1, const bool& verbose=false){
 
-    if (use_cpp_random){
+    // seed == -1 means no seed was given: keep the random_device seeding
+    if (use_cpp_random && seed != -1){
         Random::seed(seed);
     }
     replace_na(mat);
