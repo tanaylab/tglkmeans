@@ -20,5 +20,7 @@ float KMeansCenterMeanEuclid::dist(const vector<float> &x) const {
         }
         x_i++;
     }
-    return (n > 0 ? sqrt(dist2) / n : REAL_MAX);
+    // root mean square over the coordinates observed in both: unlike sqrt(dist2) / n,
+    // it does not make rows with more missing values look farther away
+    return (n > 0 ? sqrt(dist2 / n) : REAL_MAX);
 }

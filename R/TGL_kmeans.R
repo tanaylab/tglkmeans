@@ -438,7 +438,7 @@ TGL_kmeans <- function(df,
 #' Distance formulas (matching the training implementation; \code{n} is the number
 #' of dimensions present in both \code{x} and \code{center}):
 #' \itemize{
-#'   \item \code{euclid}: \code{sqrt(sum((x - center)^2, na.rm = TRUE)) / n}
+#'   \item \code{euclid}: \code{sqrt(sum((x - center)^2, na.rm = TRUE) / n)}
 #'   \item \code{pearson}: \code{-cor(x, center, use = "pairwise.complete.obs")}
 #'   \item \code{spearman}: \code{-cor(x, center, method = "spearman", use = "pairwise.complete.obs")}
 #' }
@@ -506,7 +506,7 @@ predict_tgl_kmeans <- function(object, newdata, id_column = FALSE, ...) {
 
     if (n_obs > 0L) {
         if (metric == "euclid") {
-            # Reproduce the training Euclidean distance exactly: sqrt(sum_sq)/n
+            # Reproduce the training Euclidean distance exactly: sqrt(sum_sq / n)
             # over the dimensions present in BOTH the observation and the center
             # (see KMeansCenterMeanEuclid::dist). tgs_dist's plain Euclidean
             # disagrees once a center has a missing dimension, so n differs
@@ -516,7 +516,7 @@ predict_tgl_kmeans <- function(object, newdata, id_column = FALSE, ...) {
                 sq <- sweep(mat, 2, center_mat[j, ], "-")^2
                 n_overlap <- rowSums(!is.na(sq))
                 sum_sq <- rowSums(sq, na.rm = TRUE)
-                obs_center_dists[, j] <- ifelse(n_overlap > 0, sqrt(sum_sq) / n_overlap, Inf)
+                obs_center_dists[, j] <- ifelse(n_overlap > 0, sqrt(sum_sq / n_overlap), Inf)
             }
         } else {
             # Pearson / Spearman via tgs_cor, in chunks. The previous one-shot

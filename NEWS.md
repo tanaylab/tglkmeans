@@ -1,9 +1,13 @@
+# tglkmeans 0.6.7
+
+* `metric = "euclid"`: rows with missing values no longer look farther from every center. Results without missing values are unchanged.
+* Fix: `test_clustering()` ignored `frac_na`.
+
 # tglkmeans 0.6.6
 
-* Fix: `add_to_data = TRUE` and `hclust_intra_clusters = TRUE` duplicated rows when ids were not unique.
-* Fix: `add_to_data = TRUE` together with `hclust_intra_clusters = TRUE` failed for data with rownames.
-* Fix: `predict_tgl_kmeans()` now uses the rownames of `newdata` as ids, like `TGL_kmeans_tidy()`.
-* Infinite values in the input now give an error instead of meaningless clusters.
+* Fix: `add_to_data` and `hclust_intra_clusters` duplicated rows when ids were not unique, and failed together on data with rownames.
+* `predict_tgl_kmeans()` now uses rownames as ids.
+* Infinite values now give an error.
 
 # tglkmeans 0.6.5
 
