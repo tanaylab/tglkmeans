@@ -3,6 +3,13 @@
 * `metric = "euclid"` with missing values now uses the root mean square distance over the observed coordinates. Rows with many missing values were treated as farther from every center. Results without missing values are unchanged.
 * Fix: `test_clustering()` ignored `frac_na`.
 
+# tglkmeans 0.6.6
+
+* Fix: `add_to_data = TRUE` and `hclust_intra_clusters = TRUE` duplicated rows when ids were not unique.
+* Fix: `add_to_data = TRUE` together with `hclust_intra_clusters = TRUE` failed for data with rownames.
+* Fix: `predict_tgl_kmeans()` now uses the rownames of `newdata` as ids, like `TGL_kmeans_tidy()`.
+* Infinite values in the input now give an error instead of meaningless clusters.
+
 # tglkmeans 0.6.5
 
 * Fix: `TGL_kmeans()` failed on a matrix without column names.

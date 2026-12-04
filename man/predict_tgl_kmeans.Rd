@@ -15,7 +15,7 @@ column contains observation IDs (character/factor), it will be used as the id co
 
 \item{id_column}{Does \code{newdata}'s first column contain observation IDs?
 If \code{TRUE}, the first column is used as IDs. If \code{FALSE} (default),
-row numbers are used as IDs.}
+the rownames (or row numbers, if there are none) are used as IDs.}
 
 \item{...}{Additional arguments (currently unused)}
 }
@@ -35,7 +35,7 @@ used is the same one that was used when creating the k-means model (\code{"eucli
 Distance formulas (matching the training implementation; \code{n} is the number
 of dimensions present in both \code{x} and \code{center}):
 \itemize{
-  \item \code{euclid}: \code{sqrt(sum((x - center)^2, na.rm = TRUE)) / n}
+  \item \code{euclid}: \code{sqrt(sum((x - center)^2, na.rm = TRUE) / n)}
   \item \code{pearson}: \code{-cor(x, center, use = "pairwise.complete.obs")}
   \item \code{spearman}: \code{-cor(x, center, method = "spearman", use = "pairwise.complete.obs")}
 }

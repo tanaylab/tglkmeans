@@ -560,3 +560,56 @@ test_that("use_cpp_random without a seed is not deterministic", {
     runs <- purrr::map(1:5, ~ TGL_kmeans(x, 10, use_cpp_random = TRUE, reorder_func = NULL)$cluster)
     expect_gt(length(unique(runs)), 1)
 })
+
+test_that("duplicate ids do not duplicate rows", {
+    d <- data.frame(id = c("a", "a", "b", "c", "d", "e"), v1 = c(1, 1.1, 5, 5.1, 9, 9.1), v2 = c(1, 1, 5, 5, 9, 9))
+    res <- TGL_kmeans_tidy(d, 3, id_column = TRUE, seed = 60427, add_to_data = TRUE, hclust_intra_clusters = TRUE)
+    expect_equal(nrow(res$data), nrow(d))
+    expect_equal(res$data$clust, res$cluster$clust)
+    expect_equal(res$data$v1, d$v1)
+    expect_equal(nrow(res$order), nrow(d))
+    expect_equal(sort(res$order$order), seq_len(nrow(d)))
+})
+
+test_that("infinite values are rejected", {
+    x <- matrix(c(1, 2, 3, Inf, 5, 6), ncol = 2)
+    expect_error(TGL_kmeans_tidy(x, 2, seed = 60427), "infinite")
+})
+
+test_that("predict_tgl_kmeans uses rownames as ids", {
+    m <- matrix(c(1, 1.1, 5, 5.1, 9, 9.1, 1, 1, 5, 5, 9, 9), ncol = 2, dimnames = list(paste0("r", 1:6), c("a", "b")))
+    km <- TGL_kmeans_tidy(m, 3, seed = 60427)
+    pred <- predict_tgl_kmeans(km, m)
+    expect_equal(pred$id, km$cluster$id)
+    expect_equal(pred$clust, km$cluster$clust)
+})
+
+test_that("add_to_data works with duplicated rownames", {
+    m <- matrix(c(1, 1.1, 5, 5.1, 9, 9.1, 1, 1, 5, 5, 9, 9), ncol = 2, dimnames = list(c("a", "a", "b", "c", "d", "e"), c("v1", "v2")))
+    res <- TGL_kmeans_tidy(m, 3, seed = 60427, add_to_data = TRUE, hclust_intra_clusters = TRUE)
+    expect_equal(nrow(res$data), nrow(m))
+    expect_equal(res$data$id, rownames(m))
+    expect_equal(nrow(res$order), nrow(m))
+})
+
+test_that("hclust_intra_clusters works with add_to_data and rownames", {
+    data <- simulate_data(n = 30, sd = 0.3, nclust = 3, dims = 5, add_true_clust = FALSE, id_column = FALSE)
+    res <- TGL_kmeans_tidy(data, 3, seed = 60427, add_to_data = TRUE, hclust_intra_clusters = TRUE)
+    expect_equal(rownames(res$data), rownames(data))
+    expect_equal(sort(res$order$order), seq_len(nrow(data)))
+})
+
+test_that("hclust_intra_clusters uses a data column named idx", {
+    data <- simulate_data(n = 30, sd = 0.3, nclust = 3, dims = 4, add_true_clust = FALSE, id_column = FALSE)
+    data$idx <- rnorm(nrow(data))
+    res <- TGL_kmeans_tidy(data, 3, seed = 60427, hclust_intra_clusters = TRUE)
+    mat <- as.matrix(data)
+    for (cl in unique(res$cluster$clust)) {
+        rows <- which(res$cluster$clust == cl)
+        hc <- tgs_cor(t(mat[rows, ]), pairwise.complete.obs = TRUE, spearman = TRUE) %>%
+            tgs_dist() %>%
+            hclust(method = "ward.D2")
+        got <- res$order$id[rows][order(res$order$order[rows])]
+        expect_equal(got, rownames(data)[rows][hc$order])
+    }
+})
