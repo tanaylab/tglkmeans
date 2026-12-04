@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">tglkmeans</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.6.6</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.6.7</span>
       </span>
     </div>
 
@@ -62,11 +62,17 @@
     </div>
 
     <div class="section level2">
+<h2 class="page-header" data-toc-text="0.6.7" id="tglkmeans-067">tglkmeans 0.6.7<a class="anchor" aria-label="anchor" href="#tglkmeans-067"></a></h2>
+<ul><li>
+<code>metric = "euclid"</code>: rows with missing values no longer look farther from every center. Results without missing values are unchanged.</li>
+<li>Fix: <code><a href="../reference/test_clustering.html">test_clustering()</a></code> ignored <code>frac_na</code>.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="page-header" data-toc-text="0.6.6" id="tglkmeans-066">tglkmeans 0.6.6<a class="anchor" aria-label="anchor" href="#tglkmeans-066"></a></h2>
-<ul><li>Fix: <code>add_to_data = TRUE</code> and <code>hclust_intra_clusters = TRUE</code> duplicated rows when ids were not unique.</li>
-<li>Fix: <code>add_to_data = TRUE</code> together with <code>hclust_intra_clusters = TRUE</code> failed for data with rownames.</li>
-<li>Fix: <code><a href="../reference/predict_tgl_kmeans.html">predict_tgl_kmeans()</a></code> now uses the rownames of <code>newdata</code> as ids, like <code><a href="../reference/TGL_kmeans_tidy.html">TGL_kmeans_tidy()</a></code>.</li>
-<li>Infinite values in the input now give an error instead of meaningless clusters.</li>
+<ul><li>Fix: <code>add_to_data</code> and <code>hclust_intra_clusters</code> duplicated rows when ids were not unique, and failed together on data with rownames.</li>
+<li>
+<code><a href="../reference/predict_tgl_kmeans.html">predict_tgl_kmeans()</a></code> now uses rownames as ids.</li>
+<li>Infinite values now give an error.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="page-header" data-toc-text="0.6.5" id="tglkmeans-065">tglkmeans 0.6.5<a class="anchor" aria-label="anchor" href="#tglkmeans-065"></a></h2>
