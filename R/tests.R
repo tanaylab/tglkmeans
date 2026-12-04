@@ -82,7 +82,7 @@ match_clusters <- function(data, res, nclust) {
 #'
 #' @export
 test_clustering <- function(n, sd, nclust, dims = 2, method = "euclid", frac_na = NULL) {
-    data <- simulate_data(n = n, sd = sd, nclust = nclust, dims = dims)
+    data <- simulate_data(n = n, sd = sd, nclust = nclust, dims = dims, frac_na = frac_na)
     res <- TGL_kmeans_tidy(data %>% select(id, starts_with("V")), nclust, method, id_column = TRUE, verbose = FALSE)
     mres <- match_clusters(data, res, nclust)
     frac_success <- sum(mres$true_clust == mres$new_clust, na.rm = TRUE) / sum(!is.na(mres$new_clust))

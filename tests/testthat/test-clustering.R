@@ -442,14 +442,14 @@ test_that("predict_tgl_kmeans pearson/spearman assignments match independent cor
     }
 })
 
-# Bug #2: the training Euclidean distance is sqrt(sum_sq)/n where n is the number
-# of dimensions present in BOTH the point and the center. predict must use the
-# same metric. It used to call tgs_dist (a plain Euclidean), which disagrees once
-# a center has a missing dimension so that n differs across centers. Here center 1
-# is missing V2, so for x = (2, 3):
-#   d(x, center1) = sqrt((2-0)^2) / 1          = 2.00
-#   d(x, center2) = sqrt((2-0)^2 + (3-0)^2) / 2 = 1.80  <- nearer under the training metric
-# A plain Euclidean would instead pick center 1 (2.00 < 3.61).
+# Bug #2: the training Euclidean distance is the root mean square sqrt(sum_sq / n),
+# where n is the number of dimensions present in BOTH the point and the center.
+# predict must use the same metric. It used to call tgs_dist (a plain Euclidean),
+# which disagrees once a center has a missing dimension so that n differs across
+# centers. Here center 1 is missing V2, so for x = (2, 1):
+#   d(x, center1) = sqrt((2-0)^2 / 1)            = 2.00
+#   d(x, center2) = sqrt(((2-0)^2 + (1-0)^2) / 2) = 1.58  <- nearer under the training metric
+# A plain Euclidean would instead pick center 1 (2.00 < 2.24).
 test_that("predict_tgl_kmeans euclid uses the training metric when a center has NA (#2)", {
     object <- structure(
         list(
@@ -458,9 +458,15 @@ test_that("predict_tgl_kmeans euclid uses the training metric when a center has 
         ),
         class = "tgl_kmeans"
     )
-    newdata <- matrix(c(2, 3), nrow = 1, dimnames = list(NULL, c("V1", "V2")))
+    newdata <- matrix(c(2, 1), nrow = 1, dimnames = list(NULL, c("V1", "V2")))
     pred <- predict_tgl_kmeans(object, newdata)
     expect_equal(pred$clust, 2L)
+
+    # x = (2, 3): RMS gives d1 = 2.00 < d2 = sqrt(13 / 2) = 2.55. The old
+    # sqrt(sum_sq) / n metric gave d2 = 1.80, favoring the center with more overlap.
+    newdata <- matrix(c(2, 3), nrow = 1, dimnames = list(NULL, c("V1", "V2")))
+    pred <- predict_tgl_kmeans(object, newdata)
+    expect_equal(pred$clust, 1L)
 })
 
 # Bug #1: cond_mid_ranking tested the wrong missing sentinel (-REAL_MAX) while NAs
