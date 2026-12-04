@@ -1,5 +1,16 @@
 set.seed(60427)
 
+correlation_data <- function(n_per = 100, ndims = 30, seed = 1) {
+    withr::with_seed(seed, {
+        pats <- matrix(rnorm(3 * ndims), 3)
+        truth <- rep(1:3, each = n_per)
+        # each row is one of 3 patterns with a random scale and offset, so only correlation finds the groups
+        x <- t(sapply(truth, function(g) pats[g, ] * runif(1, 1, 5) + rnorm(1, 0, 10) + rnorm(ndims, 0, 0.5)))
+    })
+    colnames(x) <- paste0("V", seq_len(ndims))
+    list(x = x, truth = truth)
+}
+
 clustering_ok <- function(data, res, nclust, ndims, order = TRUE) {
     expect_equal(nrow(data), nrow(res$clust))
     expect_true(all(data$id %in% res$cluster$id))
@@ -85,10 +96,14 @@ test_that("Pearson metric works", {
 })
 
 test_that("Spearman metric works", {
-    nclust <- 30
-    ndims <- 5
-    data <- simulate_data(n = 200, sd = 0.3, dims = 5, nclust = nclust, frac_na = 0.05)
-    res <- TGL_kmeans_tidy(data %>% select(id, starts_with("V")), 30, id_column = TRUE, metric = "spearman", verbose = FALSE, seed = 60427)
+    # simulate_data() clusters differ only in their mean, which carries no rank information,
+    # so use data with a distinct correlation pattern per cluster
+    nclust <- 3
+    ndims <- 30
+    d <- correlation_data(ndims = ndims)
+    data <- as.data.frame(d$x) %>% mutate(id = seq_len(n()), .before = 1)
+    data$V1[sample(nrow(data), 15)] <- NA
+    res <- TGL_kmeans_tidy(data, nclust, id_column = TRUE, metric = "spearman", verbose = FALSE, seed = 60427)
     clustering_ok(data, res, nclust, ndims, order = FALSE)
 })
 
@@ -243,4 +258,73 @@ test_that("true_clust column is not added when add_true_clust is FALSE", {
 test_that("and error is thrown when number of observations is less than number of clusters", {
     expect_error(TGL_kmeans(data.frame(id = 1:10, V1 = rnorm(10)), 30, metric = "euclid", verbose = FALSE, seed = 60427))
     expect_error(TGL_kmeans(data.frame(id = numeric(0))))
+})
+
+# Regression tests
+
+
+test_that("Pearson assigns every point to its most correlated center", {
+    d <- correlation_data()
+    res <- TGL_kmeans(d$x, 3, metric = "pearson", seed = 60427)
+    expect_equal(nrow(unique(cbind(d$truth, res$cluster))), 3)
+    r <- tgs_cor(t(d$x), t(res$centers))
+    expect_equal(unname(res$cluster), unname(apply(r, 1, which.max)))
+})
+
+test_that("Spearman recovers correlation clusters", {
+    d <- correlation_data()
+    res <- TGL_kmeans(d$x, 3, metric = "spearman", seed = 60427)
+    expect_equal(nrow(unique(cbind(d$truth, res$cluster))), 3)
+})
+
+test_that("results do not depend on the number of threads", {
+    withr::defer(tglkmeans.set_parallel(getOption("tglkmeans.parallel.thread_num", 1)))
+    x <- withr::with_seed(2, matrix(rnorm(2000 * 10), ncol = 10))
+    for (metric in c("euclid", "pearson", "spearman")) {
+        tglkmeans.set_parallel(1)
+        res1 <- TGL_kmeans(x, 5, metric = metric, seed = 7, reorder_func = NULL)$cluster
+        tglkmeans.set_parallel(2)
+        res2 <- TGL_kmeans(x, 5, metric = metric, seed = 7, reorder_func = NULL)$cluster
+        expect_equal(res1, res2, info = metric)
+    }
+})
+
+test_that("matrix without colnames works", {
+    x <- withr::with_seed(1, matrix(rnorm(200), ncol = 4))
+    res <- TGL_kmeans_tidy(x, 3, seed = 60427, add_to_data = TRUE)
+    expect_equal(colnames(res$centers), c("clust", paste0("V", 1:4)))
+    expect_equal(nrow(res$data), nrow(x))
+})
+
+test_that("a center with zero variance does not fail the reordering", {
+    x <- rbind(matrix(5, 20, 4), withr::with_seed(1, matrix(rnorm(80 * 4), ncol = 4)))
+    expect_warning(res <- TGL_kmeans_tidy(x, 3, seed = 60427), "standard deviation")
+    expect_equal(nrow(res$centers), 3)
+})
+
+test_that("hclust_intra_clusters orders each cluster by its dendrogram", {
+    data <- simulate_data(n = 30, sd = 0.3, nclust = 3, dims = 5, add_true_clust = FALSE, id_column = FALSE)
+    res <- TGL_kmeans_tidy(data, 3, seed = 60427, hclust_intra_clusters = TRUE, parallel = FALSE)
+    mat <- as.matrix(data)
+    rownames(mat) <- res$cluster$id
+    for (cl in unique(res$cluster$clust)) {
+        ids <- res$cluster$id[res$cluster$clust == cl]
+        hc <- tgs_cor(t(mat[ids, ]), pairwise.complete.obs = TRUE, spearman = TRUE) %>%
+            tgs_dist() %>%
+            hclust(method = "ward.D2")
+        ordered_ids <- res$order %>%
+            filter(clust == cl) %>%
+            arrange(order) %>%
+            pull(id)
+        expect_equal(ordered_ids, ids[hc$order])
+    }
+})
+
+test_that("hclust_intra_clusters works with a custom id column and singleton clusters", {
+    data <- simulate_data(n = 30, sd = 0.3, nclust = 3, dims = 5, add_true_clust = FALSE, id_column = FALSE)
+    data <- rbind(data, c(100, 100, 100, 100, 101))
+    data <- cbind(name = paste0("s", seq_len(nrow(data))), data)
+    res <- TGL_kmeans_tidy(data, 4, id_column = TRUE, seed = 60427, hclust_intra_clusters = TRUE, parallel = FALSE)
+    expect_true(all(data$name %in% res$order$name))
+    expect_equal(sort(res$order$order), seq_len(nrow(data)))
 })

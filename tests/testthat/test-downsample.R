@@ -242,3 +242,13 @@ test_that("rownames and colnames are preserved with a single row", {
     expect_equal(rownames(ds_mat), rownames(mat)[1])
     expect_equal(colnames(ds_mat), colnames(mat))
 })
+
+test_that("identical columns are downsampled independently", {
+    mat <- matrix(rep(rep(10L, 20), 50), nrow = 20)
+    ds_mat <- downsample_matrix(mat, 20, seed = 123)
+    expect_true(all(colSums(ds_mat) == 20))
+    expect_gt(ncol(unique(ds_mat, MARGIN = 2)), 1)
+
+    ds_sparse <- downsample_matrix(Matrix::Matrix(mat, sparse = TRUE), 20, seed = 123)
+    expect_gt(ncol(unique(as.matrix(ds_sparse), MARGIN = 2)), 1)
+})

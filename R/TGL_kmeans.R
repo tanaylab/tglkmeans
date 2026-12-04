@@ -106,6 +106,10 @@ TGL_kmeans_tidy <- function(df,
         df <- df[, -1]
     }
 
+    if (is.matrix(df) && is.null(colnames(df))) {
+        colnames(df) <- paste0("V", seq_len(ncol(df)))
+    }
+
     mat <- df
 
     # make sure that the input is numeric
@@ -206,15 +210,16 @@ TGL_kmeans_tidy <- function(df,
             full_data <- km$data
         }
         full_data <- full_data %>%
-            select(clust, !!id_column_name, everything())
+            select(clust, id = !!id_column_name, everything())
         km$order <- hclust_every_cluster(km, full_data, parallel = parallel)
+        colnames(km$order)[colnames(km$order) == "id"] <- id_column_name
     }
 
     return(km)
 }
 
 add_data_to_km_object <- function(df, cluster, ids, id_column_name) {
-    df %>%
+    as.data.frame(df) %>%
         # add the ids at id_column_name
         mutate(!!id_column_name := as.character(ids)) %>%
         left_join(cluster, by = id_column_name) %>%
@@ -255,8 +260,9 @@ reorder_clusters <- function(km, func = "hclust") {
 
     if (identical(func, "hclust") ||
         identical(func, hclust)) {
+        new_order <- seq_len(nrow(km$centers))
         if (min(apply(km$centers[, -1], 1, var, na.rm = TRUE), na.rm = TRUE) == 0) {
-            cli_warn("standard deviation of kmeans center is 0")
+            cli_warn("standard deviation of kmeans center is 0, clusters were not reordered")
         } else {
             cm <- km$centers[, -1] %>%
                 t() %>%
@@ -370,7 +376,7 @@ TGL_kmeans <- function(df,
 
     km$centers <- as.matrix(res$centers[, -1])
 
-    km$size <- tapply(km$clust, km$clust, length)
+    km$size <- tapply(km$cluster, km$cluster, length)
 
     if (keep_log) {
         if (verbose) {
