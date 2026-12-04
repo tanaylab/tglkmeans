@@ -51,7 +51,7 @@ public:
 
     vector<int> report_assignment_to_vector();
 
-    float random_fraction();
+    double random_fraction();
 };
 
 

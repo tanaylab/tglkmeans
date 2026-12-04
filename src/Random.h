@@ -17,7 +17,7 @@ public:
 
     static void seed(const int& seed);
 
-    static float fraction();
+    static double fraction();
 
 };
 

@@ -15,6 +15,8 @@ using namespace std;
 
 class KMeansCenterBase {
 public:
+    virtual ~KMeansCenterBase() {}
+
     virtual float dist(const vector<float> &v) = 0;
 
     virtual void vote(const vector<float> &v, float wgt) = 0;

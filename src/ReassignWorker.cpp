@@ -4,10 +4,6 @@ ReassignWorker::ReassignWorker(const std::vector<std::vector<float>>& data,
                                std::vector<KMeansCenterBase*>& centers,
                                std::vector<int>& assignment)
     : data(data), centers(centers), assignment(assignment), changes(0) {
-    votes.resize(centers.size());
-    for (auto& v : votes) {
-        v.resize(data.size(), 0);
-    }
     changes.resize(data.size(), 0);
 }
 
@@ -29,9 +25,6 @@ void ReassignWorker::operator()(std::size_t begin, std::size_t end) {
             throw std::logic_error("No valid center found for data point.");
         }
 
-        // Accumulate vote
-        votes[best_id_i][i] = 1;
-
         // Track changes in assignments
         if (assignment[i] != best_id_i) {
             assignment[i] = best_id_i;
@@ -41,11 +34,8 @@ void ReassignWorker::operator()(std::size_t begin, std::size_t end) {
 }
 
 void ReassignWorker::apply_votes() {
-    for (size_t i = 0; i < centers.size(); i++) {
-        for (size_t j = 0; j < data.size(); j++) {
-            if (votes[i][j] > 0) {
-                centers[i]->vote(data[j], votes[i][j]);
-            }
-        }
+    // votes are applied serially, in data order, after all threads are done
+    for (size_t j = 0; j < data.size(); j++) {
+        centers[assignment[j]]->vote(data[j], 1);
     }
 }

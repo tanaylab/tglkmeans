@@ -28,10 +28,11 @@ float KMeansCenterMeanPearson::dist(const vector<float> &x)
     float cov = cov2/n - x_e * m_center_e;
 
     float x_v = x_v2/n - x_e * x_e;
-    if(x_v == 0) {
+    if(x_v <= 0 || m_center_v <= 0) {
         return(0);
     }
-    return(cov/sqrt(m_center_v * x_v));
+    // dist() must be smaller for closer points, so return the negative correlation
+    return(-cov/sqrt(m_center_v * x_v));
 }
 
 void KMeansCenterMeanPearson::update_center_stats()

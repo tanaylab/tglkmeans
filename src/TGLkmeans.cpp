@@ -5,6 +5,7 @@
 // [[Rcpp::plugins("cpp11")]]
 
 #include <Rcpp.h>
+#include <memory>
 #include "KMeans.h"
 #include "Random.h"
 #include "KMeansCenterMeanEuclid.h"
@@ -50,7 +51,8 @@ void real_max_to_na(DataFrame& df){
 // [[Rcpp::export]]
 List TGL_kmeans_cpp(const StringVector& ids, DataFrame& mat, const int& k, const String& metric, const double& max_iter=40, const double& min_delta=0.0001, const bool& use_cpp_random=false, const int& seed=-1){
 
-    if (use_cpp_random){
+    // seed == -1 means no seed was given: keep the random_device seeding
+    if (use_cpp_random && seed != -1){
         Random::seed(seed);
     }
     replace_na(mat);
@@ -58,22 +60,23 @@ List TGL_kmeans_cpp(const StringVector& ids, DataFrame& mat, const int& k, const
     vector<vector<float> > data = as<vector<vector<float> > >(mat);
 
     int dim = data[0].size();
-    vector<KMeansCenterBase *> centers(k);
+    vector<unique_ptr<KMeansCenterBase>> centers_owner(k);
 
-    if (metric == "euclid") {
-        for (int i = 0; i < k; i++) {
-            centers[i] = new KMeansCenterMeanEuclid(dim);
+    for (int i = 0; i < k; i++) {
+        if (metric == "euclid") {
+            centers_owner[i].reset(new KMeansCenterMeanEuclid(dim));
+        } else if (metric == "pearson") {
+            centers_owner[i].reset(new KMeansCenterMeanPearson(dim));
+        } else if (metric == "spearman") {
+            centers_owner[i].reset(new KMeansCenterMeanSpearman(dim));
+        } else {
+            stop("possible metrics are 'euclid', 'pearson' and 'spearman'");
         }
-    } else if (metric == "pearson") {
-        for (int i = 0; i < k; i++) {
-            centers[i] = new KMeansCenterMeanPearson(dim);
-        }
-    } else if (metric == "spearman") {
-        for (int i = 0; i < k; i++) {
-            centers[i] = new KMeansCenterMeanSpearman(dim);
-        }
-    } else {
-        stop("possible metrics are 'euclid', 'pearson' and 'spearman'");
+    }
+
+    vector<KMeansCenterBase *> centers(k);
+    for (int i = 0; i < k; i++) {
+        centers[i] = centers_owner[i].get();
     }
 
     KMeans kmeans(data, k, centers, use_cpp_random);

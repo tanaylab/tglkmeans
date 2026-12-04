@@ -11,7 +11,6 @@ private:
     const std::vector<std::vector<float>>& data;
     std::vector<KMeansCenterBase*>& centers;
     std::vector<int>& assignment;
-    std::vector<std::vector<float>> votes; // Thread-safe structure for votes
     std::vector<int> changes; // To track changes in assignments
 
 public:

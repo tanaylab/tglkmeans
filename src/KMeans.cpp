@@ -17,7 +17,7 @@ KMeans::KMeans(const vector<vector<float>> &data, int k, vector<KMeansCenterBase
         m_use_cpp_random(use_cpp_random) {
 }
 
-float KMeans::random_fraction() {
+double KMeans::random_fraction() {
     if (m_use_cpp_random){
         return Random::fraction();
     } else {
@@ -56,13 +56,15 @@ void KMeans::generate_seeds() {
         int seed_i = -1;
         if (i == 0) {
             // select the first seed randomly
-            seed_i = random_fraction() * m_data.size();
+            seed_i = std::min(int(random_fraction() * m_data.size()), int(m_data.size()) - 1);
         } else {
             update_min_distance(i);
             Rcpp::Rcout << "done update min distance" << endl;
             
-            //select from 1/k of the data which is in the 1-1/2k quantile of the min distance
-            int to_i = int(m_min_dist.size() * (1 - 1 / (2 * m_k)));
+            // select uniformly from the 1/k of the data that is farthest from the existing centers.
+            // (this was written as the 1-1/2k quantile, but integer division made it the whole range,
+            // and the whole range clusters better, so it is kept explicitly)
+            int to_i = int(m_min_dist.size());
             int from_i = to_i - int(m_data.size() / m_k);
             Rcpp::Rcout << "seed range " << from_i << " " << to_i << endl;
             if (from_i < 0) {
@@ -70,6 +72,7 @@ void KMeans::generate_seeds() {
             }
 
             int rnd_i = from_i + int(random_fraction() * (to_i - from_i));
+            rnd_i = std::min(rnd_i, int(m_min_dist.size()) - 1);
             seed_i = m_min_dist[rnd_i].second;
             Rcpp::Rcout << "picked up " << seed_i << " dist was " << m_min_dist[rnd_i].first << endl;
         }
@@ -112,7 +115,7 @@ void KMeans::add_new_core(int seed_i, int center_i) {
     int to_add_n = int(m_data.size() / (2 * m_k));
     int count = 0;
     m_centers[center_i]->reset_votes();
-    for (auto i = m_core_dist.begin(); count < to_add_n; i++) {
+    for (auto i = m_core_dist.begin(); count < to_add_n && i != m_core_dist.end(); i++) {
         m_centers[center_i]->vote(m_data[i->second], 1);
         m_assignment[i->second] = center_i;
         count++;
