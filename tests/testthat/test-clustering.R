@@ -554,3 +554,26 @@ test_that("use_cpp_random without a seed is not deterministic", {
     runs <- purrr::map(1:5, ~ TGL_kmeans(x, 10, use_cpp_random = TRUE, reorder_func = NULL)$cluster)
     expect_gt(length(unique(runs)), 1)
 })
+
+test_that("duplicate ids do not duplicate rows", {
+    d <- data.frame(id = c("a", "a", "b", "c", "d", "e"), v1 = c(1, 1.1, 5, 5.1, 9, 9.1), v2 = c(1, 1, 5, 5, 9, 9))
+    res <- TGL_kmeans_tidy(d, 3, id_column = TRUE, seed = 60427, add_to_data = TRUE, hclust_intra_clusters = TRUE)
+    expect_equal(nrow(res$data), nrow(d))
+    expect_equal(res$data$clust, res$cluster$clust)
+    expect_equal(res$data$v1, d$v1)
+    expect_equal(nrow(res$order), nrow(d))
+    expect_equal(sort(res$order$order), seq_len(nrow(d)))
+})
+
+test_that("infinite values are rejected", {
+    x <- matrix(c(1, 2, 3, Inf, 5, 6), ncol = 2)
+    expect_error(TGL_kmeans_tidy(x, 2, seed = 60427), "infinite")
+})
+
+test_that("predict_tgl_kmeans uses rownames as ids", {
+    m <- matrix(c(1, 1.1, 5, 5.1, 9, 9.1, 1, 1, 5, 5, 9, 9), ncol = 2, dimnames = list(paste0("r", 1:6), c("a", "b")))
+    km <- TGL_kmeans_tidy(m, 3, seed = 60427)
+    pred <- predict_tgl_kmeans(km, m)
+    expect_equal(pred$id, km$cluster$id)
+    expect_equal(pred$clust, km$cluster$clust)
+})

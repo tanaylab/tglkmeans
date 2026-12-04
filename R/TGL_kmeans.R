@@ -131,6 +131,10 @@ TGL_kmeans_tidy <- function(df,
         cli_abort("{.field df} must be numeric.")
     }
 
+    if (any(is.infinite(mat))) {
+        cli_abort("{.field df} contains infinite values.")
+    }
+
     if (k < 1) {
         cli_abort("k must be greater than 0")
     }
@@ -233,11 +237,12 @@ TGL_kmeans_tidy <- function(df,
 }
 
 add_data_to_km_object <- function(df, cluster, ids, id_column_name) {
+    # cluster rows are in the input order, so attach them by position: joining by
+    # id would duplicate rows when ids are not unique
     df %>%
         as.data.frame() %>%
         # add the ids at id_column_name
-        mutate(!!id_column_name := as.character(ids)) %>%
-        left_join(cluster, by = id_column_name) %>%
+        mutate(!!id_column_name := as.character(ids), clust = cluster$clust) %>%
         select(clust, everything()) %>%
         as_tibble()
 }
@@ -419,7 +424,7 @@ TGL_kmeans <- function(df,
 #'   column contains observation IDs (character/factor), it will be used as the id column.
 #' @param id_column Does \code{newdata}'s first column contain observation IDs?
 #'   If \code{TRUE}, the first column is used as IDs. If \code{FALSE} (default),
-#'   row numbers are used as IDs.
+#'   the rownames (or row numbers, if there are none) are used as IDs.
 #' @param ... Additional arguments (currently unused)
 #'
 #' @return A tibble with columns: \code{id} (observation identifier) and \code{clust}
@@ -466,8 +471,11 @@ predict_tgl_kmeans <- function(object, newdata, id_column = FALSE, ...) {
         newdata <- as.data.frame(newdata)
     }
 
-    # Extract IDs
+    # Extract IDs (rownames if present, like TGL_kmeans_tidy)
     ids <- as.character(seq_len(nrow(newdata)))
+    if (!is.null(rownames(newdata))) {
+        ids <- rownames(newdata)
+    }
     if (id_column) {
         ids <- as.character(newdata[, 1])
         newdata <- newdata[, -1, drop = FALSE]

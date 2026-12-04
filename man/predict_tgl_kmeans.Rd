@@ -15,7 +15,7 @@ column contains observation IDs (character/factor), it will be used as the id co
 
 \item{id_column}{Does \code{newdata}'s first column contain observation IDs?
 If \code{TRUE}, the first column is used as IDs. If \code{FALSE} (default),
-row numbers are used as IDs.}
+the rownames (or row numbers, if there are none) are used as IDs.}
 
 \item{...}{Additional arguments (currently unused)}
 }

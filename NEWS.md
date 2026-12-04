@@ -1,3 +1,9 @@
+# tglkmeans 0.6.6
+
+* Fix: `add_to_data = TRUE` and `hclust_intra_clusters = TRUE` duplicated rows when ids were not unique.
+* Fix: `predict_tgl_kmeans()` now uses the rownames of `newdata` as ids, like `TGL_kmeans_tidy()`.
+* Infinite values in the input now give an error instead of meaningless clusters.
+
 # tglkmeans 0.6.5
 
 * Fix: `TGL_kmeans()` failed on a matrix without column names.
