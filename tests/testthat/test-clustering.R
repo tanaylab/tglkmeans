@@ -577,3 +577,33 @@ test_that("predict_tgl_kmeans uses rownames as ids", {
     expect_equal(pred$id, km$cluster$id)
     expect_equal(pred$clust, km$cluster$clust)
 })
+
+test_that("add_to_data works with duplicated rownames", {
+    m <- matrix(c(1, 1.1, 5, 5.1, 9, 9.1, 1, 1, 5, 5, 9, 9), ncol = 2, dimnames = list(c("a", "a", "b", "c", "d", "e"), c("v1", "v2")))
+    res <- TGL_kmeans_tidy(m, 3, seed = 60427, add_to_data = TRUE, hclust_intra_clusters = TRUE)
+    expect_equal(nrow(res$data), nrow(m))
+    expect_equal(res$data$id, rownames(m))
+    expect_equal(nrow(res$order), nrow(m))
+})
+
+test_that("hclust_intra_clusters works with add_to_data and rownames", {
+    data <- simulate_data(n = 30, sd = 0.3, nclust = 3, dims = 5, add_true_clust = FALSE, id_column = FALSE)
+    res <- TGL_kmeans_tidy(data, 3, seed = 60427, add_to_data = TRUE, hclust_intra_clusters = TRUE)
+    expect_equal(rownames(res$data), rownames(data))
+    expect_equal(sort(res$order$order), seq_len(nrow(data)))
+})
+
+test_that("hclust_intra_clusters uses a data column named idx", {
+    data <- simulate_data(n = 30, sd = 0.3, nclust = 3, dims = 4, add_true_clust = FALSE, id_column = FALSE)
+    data$idx <- rnorm(nrow(data))
+    res <- TGL_kmeans_tidy(data, 3, seed = 60427, hclust_intra_clusters = TRUE)
+    mat <- as.matrix(data)
+    for (cl in unique(res$cluster$clust)) {
+        rows <- which(res$cluster$clust == cl)
+        hc <- tgs_cor(t(mat[rows, ]), pairwise.complete.obs = TRUE, spearman = TRUE) %>%
+            tgs_dist() %>%
+            hclust(method = "ward.D2")
+        got <- res$order$id[rows][order(res$order$order[rows])]
+        expect_equal(got, rownames(data)[rows][hc$order])
+    }
+})

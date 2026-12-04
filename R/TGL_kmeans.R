@@ -208,7 +208,9 @@ TGL_kmeans_tidy <- function(df,
 
     if (add_to_data) {
         km$data <- add_data_to_km_object(df, km$cluster, ids, id_column_name)
-        if (!id_column) {
+        # use the ids as rownames, unless they are not unique (e.g. a matrix with
+        # duplicated rownames), in which case the id column is kept
+        if (!id_column && !anyDuplicated(km$data$id)) {
             km$data <- as.data.frame(km$data)
             rownames(km$data) <- km$data$id
             km$data <- km$data %>% select(-id)
@@ -217,11 +219,8 @@ TGL_kmeans_tidy <- function(df,
 
     if (hclust_intra_clusters) {
         cli_alert_info("running hclust within each cluster")
-        if (is.null(km$data)) {
-            full_data <- add_data_to_km_object(df, km$cluster, ids, id_column_name)
-        } else {
-            full_data <- km$data
-        }
+        # km$data may have moved the ids to rownames, so always rebuild it with an id column
+        full_data <- add_data_to_km_object(df, km$cluster, ids, id_column_name)
         # hclust_every_cluster expects the id column to be named "id"; the user's
         # id column may carry any name (id_column = TRUE, or an auto-detected
         # character first column), so normalize it here.
